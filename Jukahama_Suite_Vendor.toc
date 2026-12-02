@@ -2,7 +2,7 @@
 ## Title: Jukahama Suite - Vendor
 ## IconTexture: Interface\Icons\INV_Misc_Gear_01
 ## Notes: Replaces the merchant window with a searchable grid or sortable list of the vendor's whole stock.
-## Version: 0.1.4
+## Version: 0.1.5
 ## Dependencies: Jukahama_Suite_Core
 ## Group: Jukahama_Suite_Core
 

@@ -3,9 +3,14 @@ local Jukahama = Jukahama
 
 local L = Jukahama.L
 
--- Every setting is a browser window setting; see Browser:CreateDefaults in the core.
+-- The browser window's settings (see Browser:CreateDefaults in the core), and the vendor's own.
+local defaults = Jukahama.Browser:CreateDefaults()
+-- Sells every junk item as a merchant's window opens.
+defaults.autoSellJunk = false
+-- Repairs every item with the player's own gold as a repairing merchant's window opens.
+defaults.autoRepair = false
 local Module = Jukahama:RegisterModule("Vendor", {
-  defaults = Jukahama.Browser:CreateDefaults(),
+  defaults = defaults,
 })
 ns.module = Module
 
@@ -52,6 +57,23 @@ local function OnBlizzardMerchantShown()
   Module:OpenWindow()
 end
 
+-- A merchant session started: with their settings on, sell the junk in the bags and repair
+-- everything. Only on the event, which comes once per session (the OnShow hook can come too).
+local function OnMerchantShow()
+  OnBlizzardMerchantShown()
+  if Module.db.autoSellJunk and C_MerchantFrame.IsSellAllJunkEnabled()
+      and C_MerchantFrame.GetNumJunkItems() > 0 then
+    C_MerchantFrame.SellAllJunkItems()
+  end
+  if Module.db.autoRepair and CanMerchantRepair() then
+    -- Only when the player can pay it all: a repair the gold cannot cover would fail.
+    local cost, canRepair = GetRepairAllCost()
+    if canRepair and cost > 0 and cost <= GetMoney() then
+      RepairAllItems()
+    end
+  end
+end
+
 -- The merchant session ended (walked away, Escape, or our window closed it).
 local function OnBlizzardMerchantHidden()
   isMerchantOpen = false
@@ -88,7 +110,7 @@ function Module:OnEnable()
   Jukahama.Movers:StandInFor(MerchantFrame)
   MerchantFrame:HookScript("OnShow", OnBlizzardMerchantShown)
   -- OnShow does not fire when Blizzard's frame is still shown from the last vendor.
-  self:RegisterEvent("MERCHANT_SHOW", OnBlizzardMerchantShown)
+  self:RegisterEvent("MERCHANT_SHOW", OnMerchantShow)
   self:RegisterEvent("MERCHANT_CLOSED", OnBlizzardMerchantHidden)
   MerchantFrame:HookScript("OnHide", OnBlizzardMerchantHidden)
 end
